@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3:*)",
+      "Bash(pip install:*)",
+      "Bash(source:*)",
+      "Bash(cat:*)",
+      "WebFetch(domain:platform.stability.ai)",
+      "WebSearch",
+      "Bash(find /mnt/d/Personal/image_collage/outputs -type f -name *.png)",
+      "Bash(file /mnt/d/Personal/image_collage/outputs/bird-8788491_1280_v1/*.png)",
+      "mcp__obsidian__list_directory",
+      "mcp__obsidian__read_multiple_notes",
+      "mcp__obsidian__write_note"
+    ]
+  }
+}
