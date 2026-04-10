@@ -1,121 +1,74 @@
 # AI Art Mosaic Generator
 
-Transform images into mosaics where each tile has a unique AI-generated artistic style while preserving the original structure and composition.
+Turn any photo into a mosaic where each tile is rendered in a different artistic style, while keeping the original composition intact.
 
 ![Example](outputs/bird-8788491_1280_v1/bird-8788491_1280_mosaic.png)
 
-## How It Works
+## How it works
 
-1. Your image is transformed into N different artistic styles (one per tile)
-2. Each styled version preserves the original composition using Stability AI's Control Structure
-3. The corresponding tile is extracted from each styled image
-4. Tiles are combined into the final mosaic
+1. A vision model generates a short, general description of the image (e.g. "a small fluffy dog sitting on grass with autumn leaves").
+2. An LLM generates N style-only themes (e.g. "Impressionist watercolor with soft brushstrokes") — one per tile.
+3. For each theme, Stability AI's Control Structure API renders the full image in that style, preserving the composition.
+4. The corresponding tile is cropped from each styled image and pasted into the final mosaic.
 
 ## Setup
 
-### 1. Install Dependencies
-
 ```bash
-cd /home/adam/image_collage
+python3 -m venv venv
+source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 2. Configure API Keys
+Copy `.env.example` to `.env` and add your API keys:
 
-Copy the example env file and add your keys:
-
-```bash
-cp .env.example .env
+```
+OPENAI_API_KEY=sk-...
+STABILITY_API_KEY=sk-...
 ```
 
-Edit `.env` with your API keys:
-```
-OPENAI_API_KEY=sk-your-openai-key-here
-STABILITY_API_KEY=sk-your-stability-key-here
-```
-
-**Get your keys:**
-- OpenAI: https://platform.openai.com/api-keys
-- Stability AI: https://platform.stability.ai/account/keys
+- OpenAI key: https://platform.openai.com/api-keys
+- Stability AI key: https://platform.stability.ai/account/keys
 
 ## Usage
 
-### Basic Usage
+### Web UI (recommended)
 
 ```bash
-python3 main.py your_image.jpg --grid 3x3
+streamlit run app.py
 ```
 
-### Full Options
+Opens a browser app where you can upload an image, pick a grid size and strength, generate the mosaic, hover tiles to see which style was used, shuffle the tile arrangement, and download everything as a ZIP.
+
+### CLI
 
 ```bash
-python3 main.py <image_path> --grid <ROWSxCOLS> --strength <0.0-1.0>
+python main.py photo.jpg --grid 3x3 --strength 0.85
 ```
 
 | Option | Description | Default |
 |--------|-------------|---------|
-| `--grid`, `-g` | Grid size as ROWSxCOLS | 3x3 |
-| `--strength`, `-s` | Structure preservation (higher = more faithful) | 0.9 |
+| `--grid`, `-g` | Grid size as `ROWSxCOLS` | `3x3` |
+| `--strength`, `-s` | Structure preservation (0.1–1.0) | `0.85` |
 
-### Examples
+Results are saved to `outputs/<image_name>_v<N>/` with the final mosaic, the original, and every styled full image as intermediate artifacts. The version number auto-increments on each run.
 
-```bash
-# Simple 3x3 mosaic
-python3 main.py photo.jpg
+## Structure strength
 
-# 5x6 grid with strong structure preservation
-python3 main.py photo.jpg -g 5x6 -s 0.9
-
-# 2x2 quick test
-python3 main.py photo.jpg -g 2x2 -s 0.85
-```
-
-### Windows Paths (from WSL)
-
-```bash
-python3 main.py "/mnt/c/Users/OWNER/Downloads/photo.jpg" -g 3x3
-```
-
-## Output
-
-All outputs are saved to `outputs/<image_name>_v<N>/`:
-
-```
-outputs/photo_v1/
-├── photo_mosaic.png              # Final mosaic
-├── styled_0_0_Theme_Name.png     # Full styled image for tile (0,0)
-├── styled_0_1_Another_Theme.png  # Full styled image for tile (0,1)
-└── ...
-```
-
-Running the same image again auto-increments the version (`_v2`, `_v3`, etc.).
-
-## Control Strength Guide
-
-The `--strength` parameter (0.0-1.0) controls how much of the original image structure is preserved:
-
-- **Higher strength (0.9-0.95)** = More structure preserved. The subject, background, and composition stay very close to the original. Style changes are applied to colors and textures while keeping shapes intact.
-
-- **Lower strength (0.7-0.8)** = More creative freedom. The AI takes more liberties with the composition. Subjects may be reimagined or transformed more dramatically.
+The `--strength` parameter controls how tightly Stability AI preserves the original structure. Higher means more faithful to the original, lower means more creative freedom.
 
 | Strength | Effect |
 |----------|--------|
-| 0.7 | More creative, may alter composition |
-| 0.85 | Balanced style and structure |
-| **0.9** | Strong structure preservation (recommended) |
-| 0.95 | Very close to original, subtle changes |
+| 0.95 | Subtle style changes, almost identical to original |
+| **0.85** | Balanced — recommended default |
+| 0.7 | Noticeable transformation, may reimagine details |
+| 0.3 | Dramatic style, may drift from the subject |
 
-**Recommendation:** Start with `0.9` for most images. Lower it if you want more dramatic artistic interpretation.
+## Cost
 
-## Cost Estimate
+Each tile is one Stability AI API call (~3.7 credits, about $0.04 at $20 per 2000 credits). The OpenAI calls for theme generation and image analysis are negligible (fractions of a cent). Example costs:
 
-Each tile requires one Stability AI API call. Approximate costs:
-- 3x3 grid (9 tiles): ~$0.30-0.50
-- 4x4 grid (16 tiles): ~$0.50-0.80
-- 5x6 grid (30 tiles): ~$1.00-1.50
+- 3x3 grid (9 tiles): ~33 credits (~$0.33)
+- 4x4 grid (16 tiles): ~60 credits (~$0.60)
+- 5x5 grid (25 tiles): ~93 credits (~$0.93)
 
-## Requirements
-
-- Python 3.8+
-- OpenAI API key (for theme generation)
-- Stability AI API key (for style transfer)
+The web UI shows your current Stability AI balance and estimated cost before you hit generate.
